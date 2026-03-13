@@ -1,0 +1,689 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>CALC-9000</title>
+
+  <!-- Bootstrap CSS for layout utilities -->
+  <link
+    rel="stylesheet"
+    href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css"
+  />
+
+  <!-- Google Fonts: retro-terminal feel -->
+  <link
+    href="https://fonts.googleapis.com/css2?family=Share+Tech+Mono&family=Orbitron:wght@400;700;900&display=swap"
+    rel="stylesheet"
+  />
+
+  <style>
+    /* =============================================
+       CSS VARIABLES
+    ============================================= */
+    :root {
+      --bg:          #0d0d0d;
+      --chassis:     #1a1a1a;
+      --chassis-rim: #2a2a2a;
+      --display-bg:  #001a0d;
+      --green:       #00ff88;
+      --green-dim:   #00994d;
+      --green-glow:  rgba(0, 255, 136, 0.25);
+      --amber:       #ffaa00;
+      --red:         #ff3c3c;
+      --btn-bg:      #222;
+      --btn-rim:     #333;
+      --btn-shadow:  #111;
+      --btn-op:      #1a2a1a;
+      --btn-op-rim:  #2a3d2a;
+      --btn-eq:      #003d1a;
+      --btn-eq-rim:  #005522;
+      --text-mono:   'Share Tech Mono', monospace;
+      --text-display:'Orbitron', monospace;
+    }
+
+    /* =============================================
+       RESET & BASE
+    ============================================= */
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      background: var(--bg);
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-family: var(--text-mono);
+
+      /* Subtle scanline texture on body */
+      background-image: repeating-linear-gradient(
+        0deg,
+        transparent,
+        transparent 2px,
+        rgba(0,255,136,0.015) 2px,
+        rgba(0,255,136,0.015) 4px
+      );
+    }
+
+    /* =============================================
+       CALCULATOR CHASSIS
+    ============================================= */
+    .calculator {
+      background: var(--chassis);
+      border: 2px solid var(--chassis-rim);
+      border-radius: 18px;
+      padding: 1.5rem 1.4rem 1.6rem;
+      width: 320px;
+      box-shadow:
+        0 0 0 1px #111,
+        0 0 40px rgba(0,0,0,0.8),
+        inset 0 1px 0 rgba(255,255,255,0.04);
+
+      /* Entrance animation */
+      animation: dropIn 0.7s cubic-bezier(0.16, 1, 0.3, 1) both;
+    }
+
+    @keyframes dropIn {
+      from { opacity: 0; transform: scale(0.92) translateY(-20px); }
+      to   { opacity: 1; transform: scale(1)   translateY(0); }
+    }
+
+    /* Brand label at top */
+    .brand {
+      text-align: center;
+      font-family: var(--text-display);
+      font-size: 0.55rem;
+      letter-spacing: 0.35em;
+      color: var(--green-dim);
+      text-transform: uppercase;
+      margin-bottom: 1rem;
+      opacity: 0.7;
+    }
+
+    /* =============================================
+       DISPLAY PANEL
+    ============================================= */
+    .display-wrap {
+      background: var(--display-bg);
+      border: 1px solid var(--green-dim);
+      border-radius: 8px;
+      padding: 0.6rem 0.8rem 0.5rem;
+      margin-bottom: 1.2rem;
+      position: relative;
+      box-shadow:
+        inset 0 0 20px rgba(0,0,0,0.6),
+        0 0 10px var(--green-glow);
+
+      /* CRT scanlines over display */
+      background-image:
+        repeating-linear-gradient(
+          0deg,
+          transparent,
+          transparent 3px,
+          rgba(0,0,0,0.15) 3px,
+          rgba(0,0,0,0.15) 4px
+        );
+    }
+
+    /* Expression / history line (small, above main) */
+    #expression {
+      font-family: var(--text-mono);
+      font-size: 0.72rem;
+      color: var(--green-dim);
+      min-height: 1.1rem;
+      text-align: right;
+      letter-spacing: 0.05em;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    /* Main result display */
+    #display {
+      font-family: var(--text-display);
+      font-size: 2.1rem;
+      font-weight: 700;
+      color: var(--green);
+      text-align: right;
+      letter-spacing: 0.04em;
+      line-height: 1.1;
+      text-shadow: 0 0 12px var(--green-glow), 0 0 30px rgba(0,255,136,0.1);
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+      min-height: 2.6rem;
+      display: flex;
+      align-items: center;
+      justify-content: flex-end;
+
+      /* Blinking cursor effect at end */
+      position: relative;
+    }
+
+    /* Blinking cursor */
+    #display::after {
+      content: '▋';
+      font-size: 1.4rem;
+      color: var(--green);
+      animation: blink 1s step-end infinite;
+      margin-left: 2px;
+    }
+
+    @keyframes blink {
+      0%, 100% { opacity: 1; }
+      50%       { opacity: 0; }
+    }
+
+    /* =============================================
+       BUTTON GRID
+       Using CSS Grid (as required by spec)
+    ============================================= */
+    .btn-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 8px;
+    }
+
+    /* =============================================
+       BASE BUTTON STYLE
+    ============================================= */
+    .btn-calc {
+      background: var(--btn-bg);
+      color: #ccc;
+      border: 1px solid var(--btn-rim);
+      border-bottom: 3px solid var(--btn-shadow);
+      border-radius: 8px;
+      font-family: var(--text-mono);
+      font-size: 1.05rem;
+      height: 58px;
+      cursor: pointer;
+      position: relative;
+      overflow: hidden;
+      transition: transform 0.08s, background 0.1s, box-shadow 0.1s;
+      user-select: none;
+
+      /* Slight inner highlight */
+      box-shadow: inset 0 1px 0 rgba(255,255,255,0.05);
+    }
+
+    /* Ripple pseudo-element */
+    .btn-calc::after {
+      content: '';
+      position: absolute;
+      inset: 0;
+      border-radius: 8px;
+      background: rgba(255,255,255,0.06);
+      opacity: 0;
+      transition: opacity 0.15s;
+    }
+
+    .btn-calc:hover::after { opacity: 1; }
+
+    /* Press effect */
+    .btn-calc:active {
+      transform: translateY(2px);
+      border-bottom-width: 1px;
+      box-shadow: none;
+    }
+
+    /* Operator buttons (+, -, *, /) — green-tinted */
+    .btn-op {
+      background: var(--btn-op);
+      color: var(--green);
+      border-color: var(--btn-op-rim);
+      border-bottom-color: #0d1a0d;
+      text-shadow: 0 0 8px var(--green-glow);
+      font-size: 1.2rem;
+    }
+
+    /* Equal button — prominent */
+    .btn-eq {
+      background: var(--btn-eq);
+      color: var(--green);
+      border-color: var(--btn-eq-rim);
+      border-bottom-color: #001a0a;
+      box-shadow:
+        inset 0 1px 0 rgba(0,255,136,0.1),
+        0 0 10px rgba(0,255,136,0.1);
+      font-size: 1.3rem;
+      text-shadow: 0 0 12px var(--green-glow);
+    }
+
+    .btn-eq:hover {
+      box-shadow:
+        inset 0 1px 0 rgba(0,255,136,0.15),
+        0 0 20px rgba(0,255,136,0.2);
+    }
+
+    /* AC (All Clear) — red warning */
+    .btn-ac {
+      background: #1a0a0a;
+      color: var(--red);
+      border-color: #3a1a1a;
+      border-bottom-color: #0d0505;
+      text-shadow: 0 0 8px rgba(255,60,60,0.3);
+      font-size: 0.85rem;
+      letter-spacing: 0.05em;
+    }
+
+    .btn-ac:hover::after { background: rgba(255,60,60,0.08); opacity: 1; }
+
+    /* DEL button — amber */
+    .btn-del {
+      background: #1a1400;
+      color: var(--amber);
+      border-color: #3a2e00;
+      border-bottom-color: #0d0a00;
+      text-shadow: 0 0 8px rgba(255,170,0,0.3);
+      font-size: 0.85rem;
+    }
+
+    /* Span full width for special wide buttons */
+    .span-2 {
+      grid-column: span 2;
+    }
+
+    /* =============================================
+       FOOTER
+    ============================================= */
+    .calc-footer {
+      margin-top: 1rem;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .calc-footer span {
+      font-size: 0.58rem;
+      color: #333;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+    }
+
+    /* Small LED-style indicator */
+    .led {
+      width: 7px; height: 7px;
+      border-radius: 50%;
+      background: var(--green);
+      box-shadow: 0 0 6px var(--green);
+      animation: ledPulse 2s ease-in-out infinite;
+    }
+
+    @keyframes ledPulse {
+      0%, 100% { opacity: 1; }
+      50%       { opacity: 0.3; }
+    }
+
+    /* =============================================
+       ERROR STATE
+    ============================================= */
+    .error #display {
+      color: var(--red);
+      text-shadow: 0 0 12px rgba(255,60,60,0.4);
+      font-size: 1.2rem;
+    }
+
+    /* =============================================
+       RESPONSIVE TWEAK
+    ============================================= */
+    @media (max-width: 360px) {
+      .calculator { width: 290px; padding: 1.2rem 1rem 1.4rem; }
+      .btn-calc { height: 52px; font-size: 0.95rem; }
+      #display { font-size: 1.75rem; }
+    }
+  </style>
+</head>
+<body>
+
+<div class="calculator" id="calculator">
+
+  <!-- Brand label -->
+  <div class="brand">CALC-9000 &nbsp;|&nbsp; v2.4</div>
+
+  <!-- ===== DISPLAY ===== -->
+  <div class="display-wrap">
+    <!-- Shows the ongoing expression (e.g. "12 + 5 *") -->
+    <div id="expression"></div>
+    <!-- Main number display -->
+    <div id="display">0</div>
+  </div>
+
+  <!-- ===== BUTTON GRID (CSS Grid, 4 columns) ===== -->
+  <!--
+    Layout:
+    [ AC ]  [ DEL ]  [ % ]   [ / ]
+    [ x² ]  [ 7  ]   [ 8 ]   [ 9 ]   [ * ]
+    [ 4  ]  [ 5  ]   [ 6 ]   [ - ]
+    [ 1  ]  [ 2  ]   [ 3 ]   [ + ]
+    [    0    ]       [ . ]   [ = ]
+  -->
+  <div class="btn-grid">
+
+    <!-- Row 1: Utility buttons -->
+    <button class="btn-calc btn-ac"  onclick="pressAC()">AC</button>
+    <button class="btn-calc btn-del" onclick="pressDel()">DEL</button>
+    <button class="btn-calc btn-op"  onclick="pressOperator('%')">%</button>
+    <button class="btn-calc btn-op"  onclick="pressOperator('/')">÷</button>
+
+    <!-- Row 2: x² and 7-9 -->
+    <button class="btn-calc btn-op"  onclick="pressSquare()">x²</button>
+    <button class="btn-calc"         onclick="pressDigit('7')">7</button>
+    <button class="btn-calc"         onclick="pressDigit('8')">8</button>
+    <button class="btn-calc"         onclick="pressDigit('9')">9</button>
+
+    <!-- Row 3: * and 4-6 -->
+    <button class="btn-calc btn-op"  onclick="pressOperator('*')">×</button>
+    <button class="btn-calc"         onclick="pressDigit('4')">4</button>
+    <button class="btn-calc"         onclick="pressDigit('5')">5</button>
+    <button class="btn-calc"         onclick="pressDigit('6')">6</button>
+
+    <!-- Row 4: - and 1-3 -->
+    <button class="btn-calc btn-op"  onclick="pressOperator('-')">−</button>
+    <button class="btn-calc"         onclick="pressDigit('1')">1</button>
+    <button class="btn-calc"         onclick="pressDigit('2')">2</button>
+    <button class="btn-calc"         onclick="pressDigit('3')">3</button>
+
+    <!-- Row 5: + and bottom row -->
+    <button class="btn-calc btn-op"  onclick="pressOperator('+')">+</button>
+    <button class="btn-calc span-2"  onclick="pressDigit('0')">0</button>
+    <button class="btn-calc"         onclick="pressDecimal()">.</button>
+
+    <!-- Equal button spans full width -->
+    <button class="btn-calc btn-eq span-2" onclick="pressEquals()">=</button>
+
+  </div>
+
+  <!-- Footer: model info + LED power indicator -->
+  <div class="calc-footer">
+    <span>SERIAL: 0xC4LC-9K</span>
+    <div class="led" title="Power ON"></div>
+    <span>PWR ON</span>
+  </div>
+
+</div>
+
+<!-- Bootstrap JS -->
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
+
+<script>
+  /* ==============================================
+     CALCULATOR STATE
+     All mutable state lives in this one object.
+  ============================================== */
+  const state = {
+    currentInput: '0',      // What is shown on the display right now
+    previousInput: '',      // First operand stored when an operator is pressed
+    operator: null,         // Currently selected operator (+, -, *, /, %)
+    shouldResetDisplay: false, // After '=', next digit press starts fresh
+    expression: ''          // Full expression string shown in the small line
+  };
+
+  /* ==============================================
+     DOM REFERENCES
+  ============================================== */
+  const displayEl    = document.getElementById('display');
+  const expressionEl = document.getElementById('expression');
+  const calcEl       = document.getElementById('calculator');
+
+  /* ==============================================
+     UPDATE DISPLAY
+     Central function — always call this to refresh the screen.
+  ============================================== */
+  function updateDisplay() {
+    // Use innerText to set display content (as required)
+    displayEl.innerText = state.currentInput;
+    expressionEl.innerText = state.expression;
+
+    // Remove error class if we're showing a normal number
+    if (state.currentInput !== 'Error') {
+      calcEl.classList.remove('error');
+    }
+  }
+
+  /* ==============================================
+     PRESS DIGIT (0-9)
+     Appends a digit to the current input.
+  ============================================== */
+  function pressDigit(digit) {
+    // If last action was '=', start fresh
+    if (state.shouldResetDisplay) {
+      state.currentInput = digit;
+      state.shouldResetDisplay = false;
+    } else {
+      // Prevent leading zeros (e.g., "007") but allow "0.x"
+      if (state.currentInput === '0' && digit !== '.') {
+        state.currentInput = digit;
+      } else {
+        // Limit display to 12 digits to avoid overflow
+        if (state.currentInput.replace('.', '').replace('-', '').length < 12) {
+          state.currentInput += digit;
+        }
+      }
+    }
+    updateDisplay();
+  }
+
+  /* ==============================================
+     PRESS DECIMAL
+     Adds a decimal point if one doesn't already exist.
+  ============================================== */
+  function pressDecimal() {
+    // If we just hit '=', start fresh with "0."
+    if (state.shouldResetDisplay) {
+      state.currentInput = '0.';
+      state.shouldResetDisplay = false;
+      updateDisplay();
+      return;
+    }
+
+    // Only allow one decimal point per number
+    if (!state.currentInput.includes('.')) {
+      state.currentInput += '.';
+      updateDisplay();
+    }
+  }
+
+  /* ==============================================
+     PRESS OPERATOR (+, -, *, /, %)
+     Stores the current number and operator for later.
+  ============================================== */
+  function pressOperator(op) {
+    // If there's already a pending operation with two operands, compute it first
+    if (state.previousInput !== '' && !state.shouldResetDisplay) {
+      pressEquals(true); // silent equals (no expression update)
+    }
+
+    // Save current value as the first operand
+    state.previousInput = state.currentInput;
+    state.operator = op;
+
+    // Build the expression display string
+    // Map raw operators to display symbols
+    const displayOp = { '+': '+', '-': '−', '*': '×', '/': '÷', '%': 'mod' }[op];
+    state.expression = state.currentInput + ' ' + displayOp;
+
+    state.shouldResetDisplay = true;
+    updateDisplay();
+  }
+
+  /* ==============================================
+     PRESS SQUARE (x²)
+     Squares the current displayed number.
+  ============================================== */
+  function pressSquare() {
+    const num    = parseFloat(state.currentInput);
+    const result = num * num;
+
+    // Update expression to show what happened
+    state.expression = state.currentInput + '²';
+    state.currentInput = formatResult(result);
+    state.previousInput = '';
+    state.operator = null;
+    state.shouldResetDisplay = true;
+
+    updateDisplay();
+  }
+
+  /* ==============================================
+     PRESS EQUALS
+     Performs the stored calculation and shows result.
+     @param {boolean} silent - if true, don't update expression line
+  ============================================== */
+  function pressEquals(silent = false) {
+    // Need both operands and an operator to calculate
+    if (state.operator === null || state.previousInput === '') return;
+
+    const a  = parseFloat(state.previousInput);
+    const b  = parseFloat(state.currentInput);
+    let result;
+
+    // Perform the operation using if/else (as required by spec)
+    if (state.operator === '+') {
+      result = a + b;
+    } else if (state.operator === '-') {
+      result = a - b;
+    } else if (state.operator === '*') {
+      result = a * b;
+    } else if (state.operator === '/') {
+      // Guard against division by zero
+      if (b === 0) {
+        setError('Cannot ÷ zero');
+        return;
+      }
+      result = a / b;
+    } else if (state.operator === '%') {
+      // Modulo operation
+      if (b === 0) {
+        setError('Cannot mod 0');
+        return;
+      }
+      result = a % b;
+    }
+
+    // Build the full expression string
+    const displayOp = { '+': '+', '-': '−', '*': '×', '/': '÷', '%': 'mod' }[state.operator];
+
+    if (!silent) {
+      state.expression = state.previousInput + ' ' + displayOp + ' ' + state.currentInput + ' =';
+    }
+
+    state.currentInput = formatResult(result);
+    state.previousInput = '';
+    state.operator = null;
+    state.shouldResetDisplay = true;
+
+    updateDisplay();
+  }
+
+  /* ==============================================
+     PRESS AC (All Clear)
+     Resets all state back to initial values.
+  ============================================== */
+  function pressAC() {
+    state.currentInput     = '0';
+    state.previousInput    = '';
+    state.operator         = null;
+    state.shouldResetDisplay = false;
+    state.expression       = '';
+
+    calcEl.classList.remove('error');
+    updateDisplay();
+  }
+
+  /* ==============================================
+     PRESS DEL (Delete last character)
+     Removes the last digit or decimal point.
+  ============================================== */
+  function pressDel() {
+    // Don't try to delete on an error or if result was just shown
+    if (state.shouldResetDisplay || state.currentInput === 'Error') {
+      pressAC();
+      return;
+    }
+
+    // Remove the last character
+    if (state.currentInput.length > 1) {
+      state.currentInput = state.currentInput.slice(0, -1);
+    } else {
+      // If only one char left, reset to '0'
+      state.currentInput = '0';
+    }
+
+    updateDisplay();
+  }
+
+  /* ==============================================
+     FORMAT RESULT
+     Cleans up floating point artifacts and limits length.
+     e.g. 0.1 + 0.2 = 0.30000000000000004 → "0.3"
+  ============================================== */
+  function formatResult(num) {
+    // Handle floating point precision issue
+    // Rounds to 10 significant decimal places
+    let formatted = parseFloat(num.toPrecision(10)).toString();
+
+    // If the result is very long, shorten it
+    if (formatted.length > 12) {
+      formatted = parseFloat(num.toFixed(6)).toString();
+    }
+
+    return formatted;
+  }
+
+  /* ==============================================
+     SET ERROR STATE
+     Displays an error message on the screen.
+  ============================================== */
+  function setError(msg) {
+    state.currentInput     = msg || 'Error';
+    state.expression       = '';
+    state.previousInput    = '';
+    state.operator         = null;
+    state.shouldResetDisplay = true;
+
+    calcEl.classList.add('error');
+    updateDisplay();
+  }
+
+  /* ==============================================
+     KEYBOARD SUPPORT
+     Listens for keydown events to control the calculator
+     with a physical keyboard.
+  ============================================== */
+  document.addEventListener('keydown', function(event) {
+    const key = event.key;
+
+    // Digit keys 0-9
+    if (key >= '0' && key <= '9') {
+      pressDigit(key);
+    }
+    // Decimal point
+    else if (key === '.') {
+      pressDecimal();
+    }
+    // Operators
+    else if (key === '+') { pressOperator('+'); }
+    else if (key === '-') { pressOperator('-'); }
+    else if (key === '*') { pressOperator('*'); }
+    else if (key === '/') {
+      event.preventDefault(); // Prevent browser find-in-page shortcut
+      pressOperator('/');
+    }
+    else if (key === '%') { pressOperator('%'); }
+    // Enter or = for equals
+    else if (key === 'Enter' || key === '=') { pressEquals(); }
+    // Backspace for DEL
+    else if (key === 'Backspace') { pressDel(); }
+    // Escape for AC
+    else if (key === 'Escape') { pressAC(); }
+  });
+
+  /* ==============================================
+     INITIALISE
+     Set up the display on page load.
+  ============================================== */
+  updateDisplay();
+</script>
+
+</body>
+</html>
